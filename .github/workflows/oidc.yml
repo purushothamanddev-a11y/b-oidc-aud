@@ -1,0 +1,18 @@
+name: oidc-aud
+on: workflow_dispatch
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const bad = await core.getIDToken("https://evil.example");
+            let r = await fetch("https://api.mergify.com/v1/ci/oidc/exchange",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id_token:bad})});
+            console.log("BAD", r.status, await r.text());
+            const good = await core.getIDToken("https://api.mergify.com");
+            r = await fetch("https://api.mergify.com/v1/ci/oidc/exchange",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id_token:good})});
+            console.log("GOOD", r.status, (await r.text()).slice(0,200));
